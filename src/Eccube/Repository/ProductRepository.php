@@ -96,6 +96,7 @@ class ProductRepository extends AbstractRepository
         if (count($ids) < 1) {
             return [];
         }
+        $_t = hrtime(true);
         $qb = $this->createQueryBuilder('p', $indexBy);
         $qb->addSelect(['pc', 'cc1', 'cc2', 'cn1', 'cn2', 'pi', 'pt', 'tr', 'ps'])
             ->innerJoin('p.ProductClasses', 'pc')
@@ -114,11 +115,18 @@ class ProductRepository extends AbstractRepository
             ->setParameter('visible', true)
             ->orderBy('cc1.sort_no', 'DESC')
             ->addOrderBy('cc2.sort_no', 'DESC');
+        \Eccube\EventListener\PerfMeasureListener::devLog('FP[A] qb build', $_t);
 
-        return $qb
-            ->getQuery()
-            ->enableResultCache($this->eccubeConfig['eccube_result_cache_lifetime_short'])
-            ->getResult();
+        $_t = hrtime(true);
+        $query = $qb->getQuery()
+            ->enableResultCache($this->eccubeConfig['eccube_result_cache_lifetime_short']);
+        \Eccube\EventListener\PerfMeasureListener::devLog('FP[B] getQuery + enableResultCache', $_t);
+
+        $_t = hrtime(true);
+        $result = $query->getResult();
+        \Eccube\EventListener\PerfMeasureListener::devLog('FP[C] getResult (cache lookup + hydration)', $_t);
+
+        return $result;
     }
 
     /**

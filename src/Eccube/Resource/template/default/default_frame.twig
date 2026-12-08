@@ -10,6 +10,8 @@ For the full copyright and license information, please view the LICENSE
 file that was distributed with this source code.
 #}
 <html lang="{{ eccube_config.locale }}">
+{# perf #}{% set _dfT = perf_now() %}
+{# perf #}{% set _dfS = perf_now() %}
 <head prefix="og: https://ogp.me/ns# fb: https://ogp.me/ns/fb# product: https://ogp.me/ns/product#">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -54,6 +56,7 @@ file that was distributed with this source code.
     {% if plugin_assets is defined %}{{ include('@admin/snippet.twig', { snippets: plugin_assets }) }}{% endif %}
     <link rel="stylesheet" href="{{ asset('assets/css/customize.css', 'user_data') }}">
 </head>
+{# perf #}{{ perf_log_since('df_head', _dfS) }}{% set _dfS = perf_now() %}
 <body id="page_{{ app.request.get('_route') }}" class="{{ body_class|default('other_page') }}">
 {# Layout: BODY_AFTER #}
 {% if Layout.BodyAfter %}
@@ -95,6 +98,7 @@ file that was distributed with this source code.
     {% endif %}
 {% endif %}
 
+{# perf #}{{ perf_log_since('df_alerts', _dfS) }}{% set _dfS = perf_now() %}
 <div class="ec-layoutRole">
     {# Layout: HEADER #}
     {% if Layout.Header %}
@@ -102,6 +106,7 @@ file that was distributed with this source code.
             {{ include('block.twig', {'Blocks': Layout.Header}) }}
         </header>
     {% endif %}
+    {# perf #}{{ perf_log_since('df_layout_header', _dfS) }}{% set _dfS = perf_now() %}
 
     {# Layout: CONTENTS_TOP #}
     {% if Layout.ContentsTop %}
@@ -152,6 +157,7 @@ file that was distributed with this source code.
         {% endif %}
     </div>
 
+    {# perf #}{{ perf_log_since('df_main_wrapper', _dfS) }}{% set _dfS = perf_now() %}
     {# Layout: CONTENTS_BOTTOM #}
     {% if Layout.ContentsBottom %}
         <div class="ec-layoutRole__contentBottom">
@@ -166,6 +172,7 @@ file that was distributed with this source code.
         </footer>
     {% endif %}
 </div><!-- ec-layoutRole -->
+{# perf #}{{ perf_log_since('df_layout_footer', _dfS) }}{% set _dfS = perf_now() %}
 
 <div class="ec-overlayRole"></div>
 <div class="ec-drawerRoleClose"><i class="fas fa-times"></i></div>
@@ -175,6 +182,7 @@ file that was distributed with this source code.
         {{ include('block.twig', {'Blocks': Layout.Drawer}) }}
     {% endif %}
 </div>
+{# perf #}{{ perf_log_since('df_drawer', _dfS) }}{% set _dfS = perf_now() %}
 <div class="ec-blockTopBtn pagetop">{{'common.pagetop'|trans}}</div>
 {% include('@common/lang.twig') %}
 <script src="{{ asset('assets/js/function.js') }}"></script>
@@ -190,4 +198,6 @@ file that was distributed with this source code.
 {% endif %}
     <script src="{{ asset('assets/js/customize.js', 'user_data') }}"></script>
 </body>
+{# perf #}{{ perf_log_since('df_end_body', _dfS) }}
+{# perf #}{{ perf_log_since('df_TOTAL', _dfT) }}
 </html>

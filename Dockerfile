@@ -1,4 +1,4 @@
-ARG TAG=8.1-apache-bullseye
+ARG TAG=8.3-apache-bullseye
 FROM php:${TAG}
 
 ENV APACHE_DOCUMENT_ROOT /var/www/html
@@ -72,5 +72,14 @@ RUN find ${APACHE_DOCUMENT_ROOT} \( -path ${APACHE_DOCUMENT_ROOT}/vendor -prune 
   && find ${APACHE_DOCUMENT_ROOT} \( -path ${APACHE_DOCUMENT_ROOT}/vendor -prune \) -or \( -type d -print0 \) \
   | xargs -0 chmod g+s \
   ;
+
+# ==========================================
+# Claude Code 実行環境 (Node.js + claude-code)
+# ==========================================
+# root権限でNode.jsとClaude Codeをインストール
+RUN apt-get update && apt-get install -y curl \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
+    && npm install -g @anthropic-ai/claude-code
 
 HEALTHCHECK --interval=10s --timeout=5s --retries=30 CMD pgrep apache

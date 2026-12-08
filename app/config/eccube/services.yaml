@@ -237,3 +237,8 @@ services:
     eccube.asset.user_data_version_strategy:
         alias: Eccube\Asset\FilemtimeVersionStrategy
         public: true
+
+    # 計測専用 (本ブランチ限定、 merge 対象外)
+    Eccube\Doctrine\Middleware\PerfQueryMiddleware:
+        tags:
+            - { name: doctrine.middleware }

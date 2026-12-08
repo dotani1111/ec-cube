@@ -60,9 +60,31 @@ class Kernel extends BaseKernel
 
     public function __construct(string $environment, bool $debug)
     {
-        parent::__construct($environment, $debug);
+        $tCtor = hrtime(true);
 
+        $tParent = hrtime(true);
+        parent::__construct($environment, $debug);
+        self::perfLog('Kernel::parent::__construct', $tParent);
+
+        $tProxies = hrtime(true);
         $this->loadEntityProxies();
+        self::perfLog('Kernel::loadEntityProxies (total)', $tProxies);
+
+        self::perfLog('Kernel::__construct (total)', $tCtor);
+    }
+
+    private static function perfLog(string $label, float $startNs): void
+    {
+        $ms = (hrtime(true) - $startNs) / 1_000_000;
+        $logDir = __DIR__.'/../../var/log';
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0777, true);
+        }
+        @file_put_contents(
+            $logDir.'/perf.log',
+            sprintf("[%s] %s: %.3f ms\n", date('H:i:s.v'), $label, $ms),
+            FILE_APPEND
+        );
     }
 
     #[\Override]
@@ -85,20 +107,25 @@ class Kernel extends BaseKernel
     #[\Override]
     public function registerBundles(): iterable
     {
+        $tTotal = hrtime(true);
+        $bundles = [];
+
         $contents = require $this->getProjectDir().'/app/config/eccube/bundles.php';
         foreach ($contents as $class => $envs) {
             if (isset($envs['all']) || isset($envs[$this->environment])) {
-                yield new $class();
+                $bundles[] = new $class();
             }
         }
 
         $pluginDir = $this->getProjectDir().'/app/Plugin';
+        $tFinder = hrtime(true);
         $finder = (new Finder())
             ->in($pluginDir)
             ->sortByName()
             ->depth(0)
             ->directories();
         $plugins = array_map(fn ($dir) => $dir->getBaseName(), iterator_to_array($finder));
+        self::perfLog('Kernel::registerBundles::Finder app/Plugin (n='.count($plugins).')', $tFinder);
 
         foreach ($plugins as $code) {
             $pluginBundles = $pluginDir.'/'.$code.'/Resource/config/bundles.php';
@@ -106,7 +133,7 @@ class Kernel extends BaseKernel
                 $contents = require $pluginBundles;
                 foreach ($contents as $class => $envs) {
                     if (isset($envs['all']) || isset($envs[$this->environment])) {
-                        yield new $class();
+                        $bundles[] = new $class();
                     }
                 }
             }
@@ -117,10 +144,14 @@ class Kernel extends BaseKernel
             $contents = require $customizeBundles;
             foreach ($contents as $class => $envs) {
                 if (isset($envs['all']) || isset($envs[$this->environment])) {
-                    yield new $class();
+                    $bundles[] = new $class();
                 }
             }
         }
+
+        self::perfLog('Kernel::registerBundles (total)', $tTotal);
+
+        return $bundles;
     }
 
     /**
@@ -134,7 +165,10 @@ class Kernel extends BaseKernel
         // Symfonyがsrc/Eccube/Entity以下を読み込む前にapp/proxy/entity以下をロードする
         // $this->loadEntityProxies();
 
+        $tBoot = hrtime(true);
+        $tParentBoot = hrtime(true);
         parent::boot();
+        self::perfLog('Kernel::parent::boot', $tParentBoot);
 
         $container = $this->getContainer();
 
@@ -161,6 +195,9 @@ class Kernel extends BaseKernel
         //        if ($AnnotationReader !== null && $AnnotationReader instanceof \Doctrine\Common\Annotations\Reader) {
         //            AnnotationReaderFacade::init($AnnotationReader);
         //        }
+
+        self::perfLog('Kernel::boot (total)', $tBoot);
+        self::perfLog('---', hrtime(true));
     }
 
     /**
@@ -333,12 +370,19 @@ class Kernel extends BaseKernel
             return;
         }
 
-        $files = Finder::create()
-            ->in(__DIR__.'/../../app/proxy/entity/')
-            ->name('*.php')
-            ->files();
+        $tFinder = hrtime(true);
+        $files = iterator_to_array(
+            Finder::create()
+                ->in(__DIR__.'/../../app/proxy/entity/')
+                ->name('*.php')
+                ->files()
+        );
+        self::perfLog('Kernel::loadEntityProxies::Finder (n='.count($files).')', $tFinder);
+
+        $tRequire = hrtime(true);
         foreach ($files as $file) {
             require_once $file->getRealPath();
         }
+        self::perfLog('Kernel::loadEntityProxies::require_once', $tRequire);
     }
 }

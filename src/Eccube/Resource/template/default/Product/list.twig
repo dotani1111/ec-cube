@@ -13,6 +13,7 @@ file that was distributed with this source code.
 {% set body_class = 'product_page' %}
 
 {% block javascript %}
+    {# perf #}{% set _tjs = perf_now() %}
     <script>
         eccube.productsClassCategories = {
             {% for Product in pagination %}
@@ -95,9 +96,12 @@ file that was distributed with this source code.
             $('.ec-modal').hide()
         });
     </script>
+    {# perf #}{{ perf_log_since('js block', _tjs) }}
 {% endblock %}
 
 {% block main %}
+    {# perf #}{% set _tmain = perf_now() %}
+    {# perf #}{% set _tnav = perf_now() %}
     {% if search_form.category_id.vars.errors|length > 0 %}
         <div class="ec-searchnavRole">
             <p class="errormsg text-danger">{{ 'front.product.search__category_not_found'|trans }}</p>
@@ -147,19 +151,24 @@ file that was distributed with this source code.
                 {% endif %}
             </div>
         </div>
+        {# perf #}{{ perf_log_since('search nav', _tnav) }}
         {% if pagination.totalItemCount > 0 %}
+            {# perf #}{% set _tloop = perf_now() %}
             <div class="ec-shelfRole">
                 <ul class="ec-shelfGrid">
                     {% for Product in pagination %}
+                        {# perf #}{% set _pa = perf_now() %}
                         <li class="ec-shelfGrid__item">
                             <a href="{{ url('product_detail', {'id': Product.id}) }}">
                                 <p class="ec-shelfGrid__item-image">
                                     <img src="{{ asset(Product.main_list_image|no_image_product, 'save_image') }}" alt="{{ Product.name }}" {% if loop.index > 5 %} loading="lazy"{% endif %}>
                                 </p>
+                                {# perf #}{{ perf_log_since('item A image', _pa) }}{% set _pa = perf_now() %}
                                 <p>{{ Product.name }}</p>
                                 {% if Product.description_list %}
                                     <p>{{ Product.description_list|purify|nl2br }}</p>
                                 {% endif %}
+                                {# perf #}{{ perf_log_since('item B name+desc', _pa) }}{% set _pa = perf_now() %}
                                 <p class="price02-default">
                                     {% if Product.hasProductClass %}
                                         {% if Product.getPrice02Min == Product.getPrice02Max %}
@@ -172,9 +181,11 @@ file that was distributed with this source code.
                                     {% endif %}
                                 </p>
                             </a>
+                            {# perf #}{{ perf_log_since('item C price', _pa) }}{% set _pa = perf_now() %}
 
                             {% if Product.stock_find %}
                                 {% set form = forms[Product.id] %}
+                                {# perf #}{% set _pb = perf_now() %}
                                 <form name="form{{ Product.id }}" id="productForm{{ Product.id }}" action="{{ url('product_add_cart', {id:Product.id}) }}" method="post">
                                     <div class="ec-productRole__actions">
                                         {% if form.classcategory_id1 is defined %}
@@ -189,18 +200,22 @@ file that was distributed with this source code.
                                                 </div>
                                             {% endif %}
                                         {% endif %}
+                                        {# perf #}{{ perf_log_since('D1 classcategory_widget', _pb) }}{% set _pb = perf_now() %}
                                         <div class="ec-numberInput"><span>{{ 'common.quantity'|trans }}</span>
                                             {{ form_widget(form.quantity, {'attr': {'class': 'quantity'}}) }}
                                             {{ form_errors(form.quantity) }}
                                         </div>
                                     </div>
+                                    {# perf #}{{ perf_log_since('D2 quantity_widget+trans', _pb) }}{% set _pb = perf_now() %}
                                     {{ form_rest(form) }}
                                 </form>
+                                {# perf #}{{ perf_log_since('D3 form_rest', _pb) }}{% set _pb = perf_now() %}
                                 <div class="ec-productRole__btn">
                                     <button type="submit" class="ec-blockBtn--action add-cart" data-cartid="{{ Product.id }}" form="productForm{{ Product.id }}">
                                         {{ 'front.product.add_cart'|trans }}
                                     </button>
                                 </div>
+                                {# perf #}{{ perf_log_since('D4 button_trans', _pb) }}
                             {% else %}
                                 <div class="ec-productRole__btn">
                                     <button type="button" class="ec-blockBtn--action" disabled="disabled">
@@ -208,10 +223,13 @@ file that was distributed with this source code.
                                     </button>
                                 </div>
                             {% endif %}
+                            {# perf #}{{ perf_log_since('item D form', _pa) }}
                         </li>
                     {% endfor %}
                 </ul>
             </div>
+            {# perf #}{{ perf_log_since('product grid loop', _tloop) }}
+            {# perf #}{% set _tmodal = perf_now() %}
             <div class="ec-modal">
                 <div class="ec-modal-overlay">
                     <div class="ec-modal-wrap">
@@ -226,9 +244,13 @@ file that was distributed with this source code.
                     </div>
                 </div>
             </div>
+            {# perf #}{{ perf_log_since('modal section', _tmodal) }}
+            {# perf #}{% set _tpager = perf_now() %}
             <div class="ec-pagerRole">
                 {% include "pager.twig" with {'pages': pagination.paginationData} %}
             </div>
+            {# perf #}{{ perf_log_since('pager include', _tpager) }}
         {% endif %}
+    {# perf #}{{ perf_log_since('main block total', _tmain) }}
     {% endif %}
 {% endblock %}

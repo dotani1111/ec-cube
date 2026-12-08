@@ -15,14 +15,17 @@ volumes:
     driver: local
   node_modules:
     driver: local
+  ## claude 用のボリューム
+  claude-config:
+    driver: local
 
 services:
   ### ECCube4 ##################################
   ec-cube:
     ### ローカルでビルドする場合は以下のコマンドを使用します
-    ## docker build -t ec-cube --no-cache --pull --build-arg TAG=8.1-apache .
-    ## docker tag ec-cube ghcr.io/ec-cube/ec-cube-php:8.1-apache
-    image: ${REGISTRY:-ghcr.io}/${IMAGE_NAME:-ec-cube/ec-cube-php}:${TAG:-8.1-apache}
+    ## docker build -t ec-cube-claude --no-cache --pull --build-arg TAG=8.3-apache .
+    ## docker tag ec-cube-claude ghcr.io/ec-cube/ec-cube-php:8.3-apache-claude
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_NAME:-ec-cube/ec-cube-php}:${TAG:-8.3-apache-claude}
     ports:
       - 8080:80
       - 4430:443
@@ -31,6 +34,10 @@ services:
       - "var:/var/www/html/var"
       - "vendor:/var/www/html/vendor"
       - "node_modules:/var/www/html/node_modules"
+      ### ▼ 2. 追記：Claudeのログイン情報（OAuth）を保持するボリューム ▼
+      ### ※ www-data ユーザーのホームディレクトリである /var/www にマウントします
+      - "${HOME}/.claude:/var/www/.claude"
+      - "${HOME}/.claude.json:/var/www/.claude.json"
     environment:
       # EC-CUBE environments
       APP_ENV: "dev"

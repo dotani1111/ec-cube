@@ -76,6 +76,7 @@ class ProductController extends AbstractController
     #[Template(template: 'Product/list.twig')]
     public function index(Request $request): array
     {
+        $_perfT0 = hrtime(true);
         // Doctrine SQLFilter
         if ($this->BaseInfo->isOptionNostockHidden()) {
             $this->entityManager->getFilters()->enable('option_nostock_hidden');
@@ -106,7 +107,9 @@ class ProductController extends AbstractController
         $searchForm = $builder->getForm();
 
         $searchForm->handleRequest($request);
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[1] searchForm build+handleRequest', $_perfT0);
 
+        $_perfT1 = hrtime(true);
         // paginator
         $searchData = $searchForm->getData();
         $qb = $this->productRepository->getQueryBuilderBySearchData($searchData);
@@ -123,23 +126,33 @@ class ProductController extends AbstractController
 
         $query = $qb->getQuery()
             ->enableResultCache($this->eccubeConfig['eccube_result_cache_lifetime_short']);
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[2] getQueryBuilderBySearchData + event', $_perfT1);
 
+        $_perfT2 = hrtime(true);
         /** @var SlidingPagination<int, Product> $pagination */
         $pagination = $this->paginator->paginate(
             $query,
             !empty($searchData['pageno']) && preg_match('/^\d+$/', (string) $searchData['pageno']) ? $searchData['pageno'] : 1,
             !empty($searchData['disp_number']) ? $searchData['disp_number']->getId() : $this->productListMaxRepository->findOneBy([], ['sort_no' => 'ASC'])->getId()
         );
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[3] paginator->paginate (SQL+hydration)', $_perfT2);
 
+        $_perfT3 = hrtime(true);
         $ids = [];
         foreach ($pagination as $Product) {
             $ids[] = $Product->getId();
         }
         $ProductsAndClassCategories = $this->productRepository->findProductsWithSortedClassCategories($ids, 'p.id');
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[4] findProductsWithSortedClassCategories', $_perfT3);
 
+        $_perfT4 = hrtime(true);
         // addCart form
         $forms = [];
+        $_perfBuilder = 0.0;
+        $_perfGetForm = 0.0;
+        $_perfCreateView = 0.0;
         foreach ($pagination as $Product) {
+            $_t = hrtime(true);
             /** @var FormBuilderInterface $builder */
             $builder = $this->formFactory->createNamedBuilder(
                 '',
@@ -150,20 +163,34 @@ class ProductController extends AbstractController
                     'allow_extra_fields' => true,
                 ]
             );
+            $_perfBuilder += hrtime(true) - $_t;
+
+            $_t = hrtime(true);
             $addCartForm = $builder->getForm();
+            $_perfGetForm += hrtime(true) - $_t;
 
+            $_t = hrtime(true);
             $forms[$Product->getId()] = $addCartForm->createView();
+            $_perfCreateView += hrtime(true) - $_t;
         }
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[5] AddCartForm loop ('.count($forms).' forms)', $_perfT4);
+        \Eccube\EventListener\PerfMeasureListener::devLogMs('PCtrl[5a]   createNamedBuilder', $_perfBuilder / 1_000_000);
+        \Eccube\EventListener\PerfMeasureListener::devLogMs('PCtrl[5b]   getForm', $_perfGetForm / 1_000_000);
+        \Eccube\EventListener\PerfMeasureListener::devLogMs('PCtrl[5c]   createView', $_perfCreateView / 1_000_000);
 
+        $_perfT5 = hrtime(true);
         $Category = $searchForm->get('category_id')->getData();
 
-        return [
+        $result = [
             'subtitle' => $this->getPageTitle($searchData),
             'pagination' => $pagination,
             'search_form' => $searchForm->createView(),
             'forms' => $forms,
             'Category' => $Category,
         ];
+        \Eccube\EventListener\PerfMeasureListener::devLog('PCtrl[6] createView + return prep', $_perfT5);
+
+        return $result;
     }
 
     /**
